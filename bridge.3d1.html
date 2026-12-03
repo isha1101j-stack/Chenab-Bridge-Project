@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chenab Railway Bridge - Enhanced 3D Graphics Model</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background-color: #0b0e14;
+      color: #e6edf3;
+      height: 100vh;
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* Left 3D Viewport */
+    .viewport {
+      flex: 1;
+      position: relative;
+      background: radial-gradient(circle at 50% 35%, #162235 0%, #070a10 100%);
+      display: flex;
+      flex-direction: column;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+
+    canvas:active {
+      cursor: grabbing;
+    }
+
+    /* Top Left Overlay Info */
+    .top-overlay {
+      position: absolute;
+      top: 18px;
+      left: 22px;
+      pointer-events: none;
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .title-row h1 {
+      font-size: 18px;
+      font-weight: 600;
+      color: #f0f6fc;
+    }
+
+    .badge {
+      background: rgba(31, 41, 55, 0.85);
+      border: 1px solid #374151;
+      color: #60a5fa;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      letter-spacing: 0.5px;
+    }
+
+    .formulas {
+      font-family: 'Consolas', monospace;
+      font-size: 12px;
+      color: #9ca3af;
+      line-height: 1.5;
+    }
+
+    /* Bottom Left Stats */
+    .bottom-stats {
+      position: absolute;
+      bottom: 20px;
+      left: 22px;
+      display: flex;
+      gap: 20px;
+      background: rgba(13, 17, 23, 0.88);
+      border: 1px solid #262f3d;
+      padding: 10px 18px;
+      border-radius: 8px;
+      pointer-events: none;
+      backdrop-filter: blur(4px);
+    }
+
+    .stat-box span {
+      display: block;
+      font-size: 10px;
+      color: #8b949e;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    .stat-box strong {
+      font-size: 15px;
+      color: #58a6ff;
+      font-family: 'Consolas', monospace;
+    }
+
+    /* Bottom Right View Switcher */
+    .view-controls {
+      position: absolute;
+      bottom: 20px;
+      right: 24px;
+      display: flex;
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .view-btn {
+      background: transparent;
+      border: none;
+      color: #8b949e;
+      padding: 8px 14px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .view-btn.active {
+      background: #21262d;
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    .view-btn:hover {
+      color: #ffffff;
+    }
+
+    /* Right Control Sidebar */
+    .sidebar {
+      width: 330px;
+      background-color: #11151c;
+      border-left: 1px solid #21262d;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+    }
+
+    .card {
+      background: #161b22;
+      border: 1px solid #262c36;
+      border-radius: 10px;
+      padding: 13px;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 11px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #8b949e;
+    }
+
+    .status-dot {
+      color: #3fb950;
+      font-weight: 600;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 8px;
+    }
+
+    .action-btn {
+      flex: 1;
+      padding: 8px;
+      border: 1px solid #30363d;
+      background: #21262d;
+      color: #c9d1d9;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      transition: 0.2s;
+    }
+
+    .action-btn.primary {
+      background: #f59e0b;
+      color: #0b0e14;
+      border-color: #f59e0b;
+    }
+
+    .action-btn:hover {
+      opacity: 0.9;
+    }
+
+    .slider-item {
+      margin-bottom: 12px;
+    }
+
+    .slider-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .slider-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      margin-bottom: 5px;
+    }
+
+    .slider-label span:last-child {
+      font-family: 'Consolas', monospace;
+      color: #f59e0b;
+      font-weight: bold;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: #f59e0b;
+      cursor: pointer;
+    }
+
+    .bar-row {
+      margin-bottom: 9px;
+    }
+
+    .bar-info {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 4px;
+      font-family: 'Consolas', monospace;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 6px;
+      background: #21262d;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.1s;
+    }
+
+    .derived-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-family: 'Consolas', monospace;
+      padding: 5px 0;
+      border-bottom: 1px dashed #262c36;
+    }
+
+    .derived-row:last-child {
+      border-bottom: none;
+    }
+
+    .derived-val {
+      color: #3fb950;
+      font-weight: bold;
+    }
+
+    .point-box {
+      font-family: 'Consolas', monospace;
+      font-size: 12px;
+      color: #58a6ff;
+      background: #0d1117;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid #21262d;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    .copy-btn {
+      width: 100%;
+      padding: 9px;
+      background: #f59e0b;
+      color: #0b0e14;
+      border: none;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover {
+      background: #fbbf24;
+    }
+
+    .hint {
+      font-size: 11px;
+      color: #6e7681;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Left 3D Visualization Canvas -->
+  <div class="viewport">
+    <div class="top-overlay">
+      <div class="title-row">
+        <h1>Chenab Railway Bridge 3D</h1>
+        <span class="badge">MATH + 3D GRAPHICS</span>
+      </div>
+      <div class="formulas">
+        ArchZ = 194 + ArchH · (1 - (2x / Span)²)<br>
+        ValleyZ = 0.0022 · x² &nbsp;|&nbsp; TotalPierSum = Σ(DeckZ - BottomZ)
+      </div>
+    </div>
+
+    <canvas id="bridgeCanvas"></canvas>
+
+    <!-- Bottom Left Live Telemetry -->
+    <div class="bottom-stats">
+      <div class="stat-box">
+        <span>Span</span>
+        <strong id="statSpan">467 m</strong>
+      </div>
+      <div class="stat-box">
+        <span>Arch Height</span>
+        <strong id="statArchH">135 m</strong>
+      </div>
+      <div class="stat-box">
+        <span>Total Pier Sum</span>
+        <strong id="statPierSum" style="color: #3fb950;">0 m</strong>
+      </div>
+      <div class="stat-box">
+        <span>Arch Arc Len</span>
+        <strong id="statArchLen" style="color: #fbbf24;">0 m</strong>
+      </div>
+    </div>
+
+    <!-- Bottom Right Camera View Buttons -->
+    <div class="view-controls">
+      <button class="view-btn active" onclick="setCameraView('3d', this)">3D View</button>
+      <button class="view-btn" onclick="setCameraView('side', this)">Side</button>
+      <button class="view-btn" onclick="setCameraView('top', this)">Top</button>
+    </div>
+  </div>
+
+  <!-- Right Interactive Controls Sidebar -->
+  <div class="sidebar">
+    <!-- Animation Controls -->
+    <div class="card">
+      <div class="card-header">
+        <span>Train Animation</span>
+        <span class="status-dot" id="animStatus">● RUNNING</span>
+      </div>
+      <div class="btn-group">
+        <button class="action-btn primary" id="toggleAnimBtn" onclick="toggleAnimation()">Pause Train</button>
+        <button class="action-btn" onclick="resetModel()">Reset</button>
+      </div>
+    </div>
+
+    <!-- Parametric Sliders -->
+    <div class="card">
+      <div class="card-header">
+        <span>Bridge Sliders</span>
+        <span>LIVE 3D</span>
+      </div>
+
+      <div class="slider-item">
+        <div class="slider-label">
+          <span>Span (Width)</span>
+          <span id="valSpan">467 m</span>
+        </div>
+        <input type="range" id="sliderSpan" min="300" max="550" value="467" oninput="updateParams()" />
+      </div>
+
+      <div class="slider-item">
+        <div class="slider-label">
+          <span>ArchH (Arch Rise)</span>
+          <span id="valArchH">135 m</span>
+        </div>
+        <input type="range" id="sliderArchH" min="80" max="160" value="135" oninput="updateParams()" />
+      </div>
+
+      <div class="slider-item">
+        <div class="slider-label">
+          <span>TrainX (Position)</span>
+          <span id="valTrainX">0 m</span>
+        </div>
+        <input type="range" id="sliderTrainX" min="-340" max="340" value="0" oninput="manualTrainMove()" />
+      </div>
+    </div>
+
+    <!-- Generated Formulas Output -->
+    <div class="card">
+      <div class="card-header">
+        <span>Generated Math Metrics</span>
+        <span>FORMULAS</span>
+      </div>
+      <div class="derived-row">
+        <span>Σ Pier Heights:</span>
+        <span class="derived-val" id="outPierSum">0.0 m</span>
+      </div>
+      <div class="derived-row">
+        <span>Parabolic Arch Length:</span>
+        <span class="derived-val" id="outArchLen" style="color: #fbbf24;">0.0 m</span>
+      </div>
+      <div class="derived-row">
+        <span>Crown Elevation (x=0):</span>
+        <span class="derived-val" id="outCrownZ" style="color: #58a6ff;">329.0 m</span>
+      </div>
+    </div>
+
+    <!-- Live C-Program Style Height Output -->
+    <div class="card">
+      <div class="card-header">
+        <span>At Train Position (X)</span>
+        <span>COMPUTED</span>
+      </div>
+
+      <div class="bar-row">
+        <div class="bar-info">
+          <span>ArchZ</span>
+          <span id="outArchZ">329.0 m</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill" id="barArchZ" style="width: 90%; background: #f59e0b;"></div>
+        </div>
+      </div>
+
+      <div class="bar-row">
+        <div class="bar-info">
+          <span>ValleyZ</span>
+          <span id="outValleyZ">0.0 m</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill" id="barValleyZ" style="width: 5%; background: #3fb950;"></div>
+        </div>
+      </div>
+
+      <div class="bar-row" style="margin-bottom:0;">
+        <div class="bar-info">
+          <span>PierLen (At X)</span>
+          <span id="outPierLen">329.0 m</span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill" id="barPierLen" style="width: 90%; background: #58a6ff;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Copy Current Values -->
+    <div class="card">
+      <div class="card-header">
+        <span>3D Coordinates</span>
+        <span>TRAIN</span>
+      </div>
+      <div class="point-box" id="coordDisplay">P = (0.0, 0.0, 359.0)</div>
+      <button class="copy-btn" onclick="copyValues()">Copy Current Values</button>
+    </div>
+
+    <div class="hint">Drag mouse on 3D view to rotate • Scroll to zoom</div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('bridgeCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // Bridge Parameters
+    let Span = 467;
+    let ArchH = 135;
+    const DeckZ = 359;
+    const BaseZ = 194;
+    let TrainX = -320;
+
+    // Animation & Camera State
+    let isPlaying = true;
+    let trainDirection = 1;
+    let rotY = -0.52;
+    let rotX = 0.28;
+    let zoom = 1.05;
+    let isDragging = false;
+    let lastMouseX = 0;
+    let lastMouseY = 0;
+
+    const stars = Array.from({ length: 70 }, () => ({
+      rx: Math.random(),
+      ry: Math.random() * 0.55,
+      size: Math.random() * 1.6 + 0.4,
+      alpha: Math.random() * 0.6 + 0.2
+    }));
+
+    function resizeCanvas() {
+      canvas.width = canvas.parentElement.clientWidth;
+      canvas.height = canvas.parentElement.clientHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    canvas.addEventListener('mousedown', (e) => {
+      isDragging = true;
+      lastMouseX = e.clientX;
+      lastMouseY = e.clientY;
+    });
+
+    window.addEventListener('mouseup', () => {
+      isDragging = false;
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      const dx = e.clientX - lastMouseX;
+      const dy = e.clientY - lastMouseY;
+      rotY += dx * 0.007;
+      rotX += dy * 0.007;
+      rotX = Math.max(-1.4, Math.min(1.4, rotX));
+      lastMouseX = e.clientX;
+      lastMouseY = e.clientY;
+    });
+
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      zoom += e.deltaY * -0.001;
+      zoom = Math.max(0.5, Math.min(2.2, zoom));
+    });
+
+    function setCameraView(mode, btn) {
+      document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      if (mode === '3d') {
+        rotY = -0.52;
+        rotX = 0.28;
+        zoom = 1.05;
+      } else if (mode === 'side') {
+        rotY = 0;
+        rotX = 0.04;
+        zoom = 1.15;
+      } else if (mode === 'top') {
+        rotY = 0;
+        rotX = 1.45;
+        zoom = 1.0;
+      }
+    }
+
+    function project3D(x, y, z) {
+      const zCentered = z - 200;
+      const x1 = x * Math.cos(rotY) - y * Math.sin(rotY);
+      const y1 = x * Math.sin(rotY) + y * Math.cos(rotY);
+      const y2 = y1 * Math.cos(rotX) - zCentered * Math.sin(rotX);
+      const z2 = y1 * Math.sin(rotX) + zCentered * Math.cos(rotX);
+      const scale = (Math.min(canvas.width, canvas.height) / 850) * zoom;
+      const perspective = 1100 / (1100 + y2);
+
+      return {
+        x: canvas.width / 2 + x1 * scale * perspective,
+        y: canvas.height / 2 - z2 * scale * perspective,
+        depth: y2
+      };
+    }
+
+    // Core Mathematical Equations
+    function getArchZ(x) {
+      return BaseZ + ArchH * (1 - Math.pow((2 * x) / Span, 2));
+    }
+
+    function getValleyZ(x) {
+      return 0.0022 * x * x;
+    }
+
+    // Generated Formula 1: Total Pier Height Summation across Deck Supports
+    function getTotalPierSum() {
+      let total = 0;
+      const halfSpan = Span / 2;
+      for (let x = -320; x <= 320; x += 40) {
+        const valleyZ = getValleyZ(x);
+        const insideArch = Math.abs(x) <= halfSpan;
+        const bottomZ = insideArch ? Math.max(getArchZ(x), valleyZ) : valleyZ;
+        if (DeckZ > bottomZ) {
+          total += (DeckZ - bottomZ);
+        }
+      }
+      return total;
+    }
+
+    // Generated Formula 2: Parabolic Arch Arc-Length Approximation (Σ sqrt(dx^2 + dz^2))
+    function getArchArcLength() {
+      let length = 0;
+      const steps = 100;
+      const dx = Span / steps;
+      for (let i = 0; i < steps; i++) {
+        const x1 = -Span / 2 + i * dx;
+        const x2 = x1 + dx;
+        const dz = getArchZ(x2) - getArchZ(x1);
+        length += Math.sqrt(dx * dx + dz * dz);
+      }
+      return length;
+    }
+
+    function drawLine3D(p1, p2, color, width = 1.5, dash = []) {
+      const a = project3D(p1.x, p1.y, p1.z);
+      const b = project3D(p2.x, p2.y, p2.z);
+      ctx.save();
+      ctx.setLineDash(dash);
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function fillQuad3D(p1, p2, p3, p4, fillStyle, strokeStyle = null) {
+      const a = project3D(p1.x, p1.y, p1.z);
+      const b = project3D(p2.x, p2.y, p2.z);
+      const c = project3D(p3.x, p3.y, p3.z);
+      const d = project3D(p4.x, p4.y, p4.z);
+
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.lineTo(c.x, c.y);
+      ctx.lineTo(d.x, d.y);
+      ctx.closePath();
+      ctx.fillStyle = fillStyle;
+      ctx.fill();
+
+      if (strokeStyle) {
+        ctx.strokeStyle = strokeStyle;
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+      }
+    }
+
+    function drawEnvironment() {
+      for (let s of stars) {
+        ctx.fillStyle = `rgba(255, 255, 255, ${s.alpha})`;
+        ctx.beginPath();
+        ctx.arc(s.rx * canvas.width, s.ry * canvas.height, s.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.beginPath();
+      ctx.moveTo(0, canvas.height * 0.72);
+      ctx.lineTo(canvas.width * 0.18, canvas.height * 0.45);
+      ctx.lineTo(canvas.width * 0.36, canvas.height * 0.62);
+      ctx.lineTo(canvas.width * 0.55, canvas.height * 0.42);
+      ctx.lineTo(canvas.width * 0.78, canvas.height * 0.58);
+      ctx.lineTo(canvas.width, canvas.height * 0.40);
+      ctx.lineTo(canvas.width, canvas.height);
+      ctx.lineTo(0, canvas.height);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(13, 20, 32, 0.55)';
+      ctx.fill();
+    }
+
+    function drawScene() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawEnvironment();
+
+      const deckHalfLen = 350;
+      const halfSpan = Span / 2;
+      const bridgeHalfWidth = 15;
+
+      // Solid Shaded 3D Valley Gorge
+      const yStrips = [-140, -90, -45, 0, 45, 90, 140];
+      for (let j = 0; j < yStrips.length - 1; j++) {
+        const y1 = yStrips[j];
+        const y2 = yStrips[j + 1];
+        for (let x = -360; x < 360; x += 30) {
+          const z1 = getValleyZ(x);
+          const z2 = getValleyZ(x + 30);
+          const heightRatio = Math.min(1, z1 / 280);
+          const r = Math.round(18 + heightRatio * 34);
+          const g = Math.round(52 + heightRatio * 48);
+          const b = Math.round(38 + heightRatio * 20);
+          fillQuad3D(
+            { x, y: y1, z: z1 },
+            { x: x + 30, y: y1, z: z2 },
+            { x: x + 30, y: y2, z: z2 },
+            { x, y: y2, z: z1 },
+            `rgba(${r}, ${g}, ${b}, 0.42)`,
+            'rgba(63, 185, 80, 0.14)'
+          );
+        }
+      }
+
+      // Glowing Chenab River Strip
+      fillQuad3D(
+        { x: -16, y: -150, z: 0.6 },
+        { x: 16, y: -150, z: 0.6 },
+        { x: 16, y: 150, z: 0.6 },
+        { x: -16, y: 150, z: 0.6 },
+        'rgba(14, 165, 233, 0.55)',
+        '#38bdf8'
+      );
+
+      // Twin Parabolic Main Arches with Metallic Glow
+      ctx.save();
+      ctx.shadowColor = '#f59e0b';
+      ctx.shadowBlur = 12;
+      const archSteps = 44;
+      for (let i = 0; i < archSteps; i++) {
+        const x1 = -halfSpan + (Span * i) / archSteps;
+        const x2 = -halfSpan + (Span * (i + 1)) / archSteps;
+        const z1 = getArchZ(x1);
+        const z2 = getArchZ(x2);
+
+        for (let y of [-bridgeHalfWidth, bridgeHalfWidth]) {
+          drawLine3D({ x: x1, y, z: z1 }, { x: x2, y, z: z2 }, '#fbbf24', 3.2);
+          drawLine3D({ x: x1, y, z: z1 - 11 }, { x: x2, y, z: z2 - 11 }, '#d97706', 2);
+        }
+
+        if (i % 2 === 0) {
+          drawLine3D({ x: x1, y: -bridgeHalfWidth, z: z1 }, { x: x1, y: bridgeHalfWidth, z: z1 }, 'rgba(251, 191, 36, 0.55)', 1.2);
+        }
+      }
+      ctx.restore();
+
+      // Support Piers + Active Pier Highlight under Train
+      let nearestPierX = -320;
+      let minDist = Infinity;
+      for (let x = -320; x <= 320; x += 40) {
+        const d = Math.abs(x - TrainX);
+        if (d < minDist) {
+          minDist = d;
+          nearestPierX = x;
+        }
+      }
+
+      for (let x = -320; x <= 320; x += 40) {
+        const valleyZ = getValleyZ(x);
+        const insideArch = Math.abs(x) <= halfSpan;
+        const bottomZ = insideArch ? Math.max(getArchZ(x), valleyZ) : valleyZ;
+        const isHighlighted = (x === nearestPierX);
+
+        if (DeckZ > bottomZ) {
+          const pierColor = isHighlighted ? '#22d3ee' : '#60a5fa';
+          const pierWidth = isHighlighted ? 3.2 : 2;
+
+          ctx.save();
+          if (isHighlighted) {
+            ctx.shadowColor = '#22d3ee';
+            ctx.shadowBlur = 14;
+          }
+          for (let y of [-bridgeHalfWidth + 2, bridgeHalfWidth - 2]) {
+            drawLine3D({ x, y, z: bottomZ }, { x, y, z: DeckZ }, pierColor, pierWidth);
+          }
+          drawLine3D({ x, y: -bridgeHalfWidth + 2, z: bottomZ }, { x, y: bridgeHalfWidth - 2, z: bottomZ }, pierColor, 1.5);
+          ctx.restore();
+
+          if (isHighlighted) {
+            const midPt = project3D(x, bridgeHalfWidth + 10, (bottomZ + DeckZ) / 2);
+            const activePierH = (DeckZ - bottomZ).toFixed(1);
+            ctx.fillStyle = 'rgba(13, 17, 23, 0.88)';
+            ctx.fillRect(midPt.x + 6, midPt.y - 12, 92, 20);
+            ctx.strokeStyle = '#22d3ee';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(midPt.x + 6, midPt.y - 12, 92, 20);
+            ctx.fillStyle = '#22d3ee';
+            ctx.font = 'bold 11px Consolas, monospace';
+            ctx.fillText(`Pier: ${activePierH}m`, midPt.x + 12, midPt.y + 2);
+          }
+        }
+      }
+
+      // Solid Railway Deck Surface + Track Rails
+      fillQuad3D(
+        { x: -deckHalfLen, y: -bridgeHalfWidth, z: DeckZ },
+        { x: deckHalfLen, y: -bridgeHalfWidth, z: DeckZ },
+        { x: deckHalfLen, y: bridgeHalfWidth, z: DeckZ },
+        { x: -deckHalfLen, y: bridgeHalfWidth, z: DeckZ },
+        'rgba(51, 65, 85, 0.78)',
+        '#cbd5e1'
+      );
+
+      drawLine3D({ x: -deckHalfLen, y: 0, z: DeckZ + 0.5 }, { x: deckHalfLen, y: 0, z: DeckZ + 0.5 }, '#94a3b8', 1.5, [6, 4]);
+
+      drawDimensionLabels(halfSpan);
+      drawTrain();
+    }
+
+    function drawDimensionLabels(halfSpan) {
+      drawLine3D({ x: -355, y: 0, z: 0 }, { x: -355, y: 0, z: DeckZ }, 'rgba(148, 163, 184, 0.5)', 1.2, [4, 4]);
+      const heightLabelPos = project3D(-355, 0, DeckZ * 0.55);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '11px Consolas, monospace';
+      ctx.fillText(`Deck: ${DeckZ}m`, heightLabelPos.x - 68, heightLabelPos.y);
+
+      const spanZ = BaseZ - 18;
+      drawLine3D({ x: -halfSpan, y: 0, z: spanZ }, { x: halfSpan, y: 0, z: spanZ }, 'rgba(251, 191, 36, 0.55)', 1.2, [5, 4]);
+      const spanLabelPos = project3D(0, 0, spanZ - 12);
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 11px Consolas, monospace';
+      ctx.fillText(`Span = ${Span}m`, spanLabelPos.x - 35, spanLabelPos.y);
+
+      const riverPos = project3D(0, 120, 4);
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = '11px Segoe UI, sans-serif';
+      ctx.fillText('Chenab River (Z=0)', riverPos.x + 8, riverPos.y);
+    }
+
+    function drawTrain() {
+      const trainLength = 56;
+      const tStart = TrainX - trainLength / 2;
+      const tEnd = TrainX + trainLength / 2;
+
+      const headX = trainDirection === 1 ? tEnd : tStart;
+      const beamTipX = headX + trainDirection * 75;
+      const headProj = project3D(headX, 0, DeckZ + 6);
+      const beamLeft = project3D(beamTipX, -18, DeckZ + 1);
+      const beamRight = project3D(beamTipX, 18, DeckZ + 1);
+
+      const grad = ctx.createRadialGradient(headProj.x, headProj.y, 2, headProj.x, headProj.y, 95);
+      grad.addColorStop(0, 'rgba(254, 240, 138, 0.65)');
+      grad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+
+      ctx.beginPath();
+      ctx.moveTo(headProj.x, headProj.y);
+      ctx.lineTo(beamLeft.x, beamLeft.y);
+      ctx.lineTo(beamRight.x, beamRight.y);
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      for (let coach = 0; coach < 3; coach++) {
+        const c1 = tStart + coach * 19;
+        const c2 = c1 + 16;
+        const h = 11;
+
+        fillQuad3D(
+          { x: c1, y: -6, z: DeckZ + h },
+          { x: c2, y: -6, z: DeckZ + h },
+          { x: c2, y: 6, z: DeckZ + h },
+          { x: c1, y: 6, z: DeckZ + h },
+          '#facc15',
+          '#fef08a'
+        );
+
+        fillQuad3D(
+          { x: c1, y: 6, z: DeckZ + 1 },
+          { x: c2, y: 6, z: DeckZ + 1 },
+          { x: c2, y: 6, z: DeckZ + h },
+          { x: c1, y: 6, z: DeckZ + h },
+          '#0284c7',
+          '#38bdf8'
+        );
+
+        fillQuad3D(
+          { x: c1, y: -6, z: DeckZ + 1 },
+          { x: c2, y: -6, z: DeckZ + 1 },
+          { x: c2, y: -6, z: DeckZ + h },
+          { x: c1, y: -6, z: DeckZ + h },
+          '#0369a1',
+          '#38bdf8'
+        );
+      }
+
+      ctx.save();
+      ctx.shadowColor = '#fef08a';
+      ctx.shadowBlur = 15;
+      ctx.beginPath();
+      ctx.arc(headProj.x, headProj.y, 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#fef9c3';
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function updateTelemetry() {
+      const clampedX = Math.max(-Span / 2, Math.min(Span / 2, TrainX));
+      const archZ = getArchZ(clampedX);
+      const valleyZ = getValleyZ(TrainX);
+      const pierLen = Math.max(0, DeckZ - (Math.abs(TrainX) <= Span / 2 ? Math.max(archZ, valleyZ) : valleyZ));
+      const totalPierSum = getTotalPierSum();
+      const archArcLen = getArchArcLength();
+      const crownZ = BaseZ + ArchH;
+
+      document.getElementById('statSpan').textContent = `${Span} m`;
+      document.getElementById('statArchH').textContent = `${ArchH} m`;
+      document.getElementById('statPierSum').textContent = `${Math.round(totalPierSum)} m`;
+      document.getElementById('statArchLen').textContent = `${Math.round(archArcLen)} m`;
+
+      document.getElementById('valSpan').textContent = `${Span} m`;
+      document.getElementById('valArchH').textContent = `${ArchH} m`;
+      document.getElementById('valTrainX').textContent = `${Math.round(TrainX)} m`;
+
+      document.getElementById('outPierSum').textContent = `${totalPierSum.toFixed(1)} m`;
+      document.getElementById('outArchLen').textContent = `${archArcLen.toFixed(1)} m`;
+      document.getElementById('outCrownZ').textContent = `${crownZ.toFixed(1)} m`;
+
+      document.getElementById('outArchZ').textContent = `${archZ.toFixed(1)} m`;
+      document.getElementById('outValleyZ').textContent = `${valleyZ.toFixed(1)} m`;
+      document.getElementById('outPierLen').textContent = `${pierLen.toFixed(1)} m`;
+
+      document.getElementById('barArchZ').style.width = `${Math.min(100, (archZ / 360) * 100)}%`;
+      document.getElementById('barValleyZ').style.width = `${Math.min(100, (valleyZ / 300) * 100)}%`;
+      document.getElementById('barPierLen').style.width = `${Math.min(100, (pierLen / 360) * 100)}%`;
+
+      document.getElementById('coordDisplay').textContent = `P = (${Math.round(TrainX)}, 0.0, ${DeckZ})`;
+    }
+
+    function updateParams() {
+      Span = parseFloat(document.getElementById('sliderSpan').value);
+      ArchH = parseFloat(document.getElementById('sliderArchH').value);
+      updateTelemetry();
+    }
+
+    function manualTrainMove() {
+      TrainX = parseFloat(document.getElementById('sliderTrainX').value);
+      updateTelemetry();
+    }
+
+    function toggleAnimation() {
+      isPlaying = !isPlaying;
+      const btn = document.getElementById('toggleAnimBtn');
+      const status = document.getElementById('animStatus');
+      if (isPlaying) {
+        btn.textContent = 'Pause Train';
+        status.textContent = '● RUNNING';
+        status.style.color = '#3fb950';
+      } else {
+        btn.textContent = 'Play Train';
+        status.textContent = '● PAUSED';
+        status.style.color = '#f59e0b';
+      }
+    }
+
+    function resetModel() {
+      Span = 467;
+      ArchH = 135;
+      TrainX = -320;
+      trainDirection = 1;
+      document.getElementById('sliderSpan').value = 467;
+      document.getElementById('sliderArchH').value = 135;
+      document.getElementById('sliderTrainX').value = -320;
+      updateTelemetry();
+    }
+
+    function copyValues() {
+      const text = `Span=${Span}m, ArchH=${ArchH}m, TotalPierSum=${getTotalPierSum().toFixed(1)}m, ArchLen=${getArchArcLength().toFixed(1)}m`;
+      navigator.clipboard.writeText(text);
+      const btn = document.querySelector('.copy-btn');
+      btn.textContent = 'Copied!';
+      setTimeout(() => { btn.textContent = 'Copy Current Values'; }, 1200);
+    }
+
+    function animate() {
+      if (isPlaying) {
+        TrainX += 1.6 * trainDirection;
+        if (TrainX >= 320) trainDirection = -1;
+        if (TrainX <= -320) trainDirection = 1;
+        document.getElementById('sliderTrainX').value = Math.round(TrainX);
+      }
+
+      drawScene();
+      updateTelemetry();
+      requestAnimationFrame(animate);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
